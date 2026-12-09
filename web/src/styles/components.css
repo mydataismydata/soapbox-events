@@ -358,6 +358,40 @@ select.search-input {
 .field input[aria-invalid='true']:focus,
 .field textarea[aria-invalid='true']:focus { box-shadow: var(--ring-bad); }
 
+/* Merge tags as fields (FieldText.jsx). The box is see-through and its text
+   sits on a copy laid out behind it, where each {{tag}} gets the grey. The
+   copy's font, padding and borders are set from the box by script. */
+.ft { position: relative; isolation: isolate; }
+.ft .ft-box { position: relative; z-index: 1; display: block; }
+.ft .ft-box,
+.ft .ft-box:disabled { background: transparent; }
+.ft-back {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  overflow: hidden;
+  border-style: solid;
+  border-color: transparent;
+  background: var(--c-surface);
+  color: transparent;
+  white-space: pre-wrap;
+  pointer-events: none;
+  user-select: none;
+}
+.ft:has(.ft-box:disabled) .ft-back { background: var(--c-surface-3); }
+.ft-back.ft-line { display: flex; align-items: center; white-space: pre; }
+.ft-back.ft-line .ft-text { flex: none; }
+.ft-field,
+.rt-editor .mt-field {
+  background: var(--c-field);
+  color: inherit;
+  border-radius: 2px;
+}
+.ft-back .ft-field { color: transparent; }
+.rt-editor .mt-field { cursor: default; }
+.rt-editor .mt-field.is-picked { background: var(--c-field-picked); }
+
 .field .hint {
   font-size: var(--fs-sm);
   color: var(--c-muted);

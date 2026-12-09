@@ -8,6 +8,7 @@ import {
 } from '../ui.jsx';
 import RecipientPicker from '../components/RecipientPicker.jsx';
 import TagButtons from '../components/TagButtons.jsx';
+import FieldText from '../components/FieldText.jsx';
 import EmailLog from '../components/EmailLog.jsx';
 import { exportEventForWordPress } from '../components/exportForWordPress.js';
 import { sendQueue, sendLabel, sendSummary } from '../components/sendQueue.js';
@@ -529,12 +530,12 @@ export default function EventDetail() {
             </select>
           </Field>
           <Field label="Subject">
-            <input ref={composeSubjectRef} value={compose.subject} maxLength={300}
+            <FieldText ref={composeSubjectRef} value={compose.subject} maxLength={300}
               onFocus={() => { composeTagTarget.current = 'subject'; }}
               onChange={(e) => setCompose({ ...compose, subject: e.target.value })} />
           </Field>
           <Field label="Message">
-            <textarea ref={composeBodyRef} rows={7} value={compose.body} maxLength={20000}
+            <FieldText multiline ref={composeBodyRef} rows={7} value={compose.body} maxLength={20000}
               onFocus={() => { composeTagTarget.current = 'body'; }}
               onChange={(e) => setCompose({ ...compose, body: e.target.value })} />
             <TagButtons compact onInsert={(snippet) => (composeTagTarget.current === 'subject'

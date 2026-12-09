@@ -4,6 +4,7 @@ import { api, formatDate, todayIso } from '../api.js';
 import { Field, Modal, Spinner, useToast, Banner, Card, Icon, useDelayedSend } from '../ui.jsx';
 import RecipientPicker from '../components/RecipientPicker.jsx';
 import TagButtons from '../components/TagButtons.jsx';
+import FieldText from '../components/FieldText.jsx';
 import RichText, { looksLikeHtml, plainToHtml } from '../components/RichText.jsx';
 import QuestionEditor, { withKeys, questionsPayload } from '../components/QuestionEditor.jsx';
 
@@ -281,11 +282,11 @@ export default function SurveyWizard() {
           {step === 2 ? (
             <Card title="Write the invitation">
               <Field label="Email subject">
-                <input value={s.email_subject} maxLength={300}
+                <FieldText value={s.email_subject} maxLength={300}
                   onChange={(e) => patch({ email_subject: e.target.value })} />
               </Field>
               <Field label="Message" hint="Each email ends with a button to the person’s own survey page, so you don’t add a link.">
-                <RichText ref={bodyRef} links images value={s.email_body}
+                <RichText ref={bodyRef} links images fields value={s.email_body}
                   onChange={(html) => patch({ email_body: html })} />
                 <TagButtons tags={SURVEY_TAGS} onInsert={(snippet) => bodyRef.current?.insertText(snippet)} />
               </Field>

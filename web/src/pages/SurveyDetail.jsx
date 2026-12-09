@@ -7,6 +7,7 @@ import {
 } from '../ui.jsx';
 import RecipientPicker from '../components/RecipientPicker.jsx';
 import TagButtons from '../components/TagButtons.jsx';
+import FieldText from '../components/FieldText.jsx';
 import EmailLog from '../components/EmailLog.jsx';
 import SurveyResults from '../components/SurveyResults.jsx';
 import { SurveyBadge, surveyTraits } from './SurveysList.jsx';
@@ -501,12 +502,12 @@ export default function SurveyDetail() {
           }>
           <Banner tone="info">Each reminder carries the person’s own survey button again.</Banner>
           <Field label="Subject">
-            <input ref={subjectRef} value={compose.subject} maxLength={300}
+            <FieldText ref={subjectRef} value={compose.subject} maxLength={300}
               onFocus={() => { tagTarget.current = 'subject'; }}
               onChange={(e) => setCompose({ ...compose, subject: e.target.value })} />
           </Field>
           <Field label="Message">
-            <textarea ref={bodyRef} rows={7} value={compose.body} maxLength={20000}
+            <FieldText multiline ref={bodyRef} rows={7} value={compose.body} maxLength={20000}
               onFocus={() => { tagTarget.current = 'body'; }}
               onChange={(e) => setCompose({ ...compose, body: e.target.value })} />
             <TagButtons tags={SURVEY_TAGS} onInsert={(snippet) => (tagTarget.current === 'subject'

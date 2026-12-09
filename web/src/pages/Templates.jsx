@@ -4,6 +4,7 @@ import {
   Spinner, Modal, ConfirmModal, Empty, Field, useToast, Badge, insertAtCursor, Card, Icon,
 } from '../ui.jsx';
 import TagButtons from '../components/TagButtons.jsx';
+import FieldText from '../components/FieldText.jsx';
 
 function TemplateModal({ template, onClose, onSaved }) {
   const toast = useToast();
@@ -49,13 +50,13 @@ function TemplateModal({ template, onClose, onSaved }) {
           onChange={(e) => setForm({ ...form, name: e.target.value })} />
       </Field>
       <Field label="Email subject">
-        <input ref={subjectRef} value={form.subject} maxLength={300}
+        <FieldText ref={subjectRef} value={form.subject} maxLength={300}
           onFocus={() => { tagTarget.current = 'subject'; }}
           onChange={(e) => setForm({ ...form, subject: e.target.value })} />
       </Field>
       <Field label="Message body"
         hint="Click a placeholder to insert it at the cursor, in the subject or the message — it fills in automatically for each event and guest.">
-        <textarea ref={bodyRef} rows={10} value={form.body} maxLength={20000}
+        <FieldText multiline ref={bodyRef} rows={10} value={form.body} maxLength={20000}
           onFocus={() => { tagTarget.current = 'body'; }}
           onChange={(e) => setForm({ ...form, body: e.target.value })} />
         <TagButtons onInsert={(snippet) => (tagTarget.current === 'subject'

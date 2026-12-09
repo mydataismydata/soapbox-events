@@ -11,6 +11,7 @@ import FlyerEmailOption from '../components/FlyerEmailOption.jsx';
 import RecipientPicker from '../components/RecipientPicker.jsx';
 import RichText from '../components/RichText.jsx';
 import TagButtons from '../components/TagButtons.jsx';
+import FieldText from '../components/FieldText.jsx';
 import VenuePicker from '../components/VenuePicker.jsx';
 
 const STEPS = ['Event details', 'RSVP options', 'Invitation & flyer', 'Guests', 'Review & send'];
@@ -410,13 +411,13 @@ export default function EventWizard() {
                   </Field>
                 ) : null}
                 <Field label="Subject">
-                  <input ref={subjectRef} value={ev.email_subject} maxLength={300}
+                  <FieldText ref={subjectRef} value={ev.email_subject} maxLength={300}
                     onFocus={() => { tagTarget.current = 'subject'; }}
                     onChange={(e) => patch({ email_subject: e.target.value })} />
                 </Field>
                 <Field label="Message"
                   hint="Placeholders go in where your cursor is, in the subject or the message, and fill in per guest. Accept / Decline buttons and event details are added automatically below your message.">
-                  <textarea ref={bodyRef} rows={8} value={ev.email_body} maxLength={20000}
+                  <FieldText multiline ref={bodyRef} rows={8} value={ev.email_body} maxLength={20000}
                     onFocus={() => { tagTarget.current = 'body'; }}
                     onChange={(e) => patch({ email_body: e.target.value })} />
                   <TagButtons onInsert={(snippet) => (tagTarget.current === 'subject'

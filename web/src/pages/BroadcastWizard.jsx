@@ -5,6 +5,7 @@ import { Field, Modal, Spinner, useToast, Banner, Card, Icon } from '../ui.jsx';
 import FlyerDesigner from '../components/FlyerDesigner.jsx';
 import RecipientPicker from '../components/RecipientPicker.jsx';
 import TagButtons from '../components/TagButtons.jsx';
+import FieldText from '../components/FieldText.jsx';
 import RichText, { looksLikeHtml, plainToHtml } from '../components/RichText.jsx';
 import AttachmentPicker, { fileSize } from '../components/AttachmentPicker.jsx';
 
@@ -237,7 +238,7 @@ export default function BroadcastWizard() {
                   onChange={(e) => patch({ title: e.target.value })} autoFocus />
               </Field>
               <Field label="Email subject" hint="The subject line recipients see. Defaults to the title if left blank.">
-                <input value={b.subject} maxLength={300} placeholder="Our endorsements for the May primary"
+                <FieldText value={b.subject} maxLength={300} placeholder="Our endorsements for the May primary"
                   onChange={(e) => patch({ subject: e.target.value })} />
               </Field>
               <label className="checkbox">
@@ -267,7 +268,7 @@ export default function BroadcastWizard() {
                   </Field>
                 ) : null}
                 <Field label="Message" hint="Placeholders fill in per recipient. An unsubscribe footer is added automatically.">
-                  <RichText ref={bodyRef} links images value={b.body}
+                  <RichText ref={bodyRef} links images fields value={b.body}
                     placeholder="Write your message…"
                     onChange={(html) => patch({ body: html })} />
                   <TagButtons tags={BROADCAST_TAGS}

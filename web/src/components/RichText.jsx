@@ -3,6 +3,7 @@ import { Modal, Field, useToast } from '../ui.jsx';
 import { api } from '../api.js';
 import Icon from '../icons.jsx';
 import { cleanHtml, cleanHtmlString, isOwnFile } from './cleanHtml.js';
+import { findFields } from './fields.js';
 
 // A small rich-text editor for the event description. Bold/italic/underline
 // use semantic tags; font and size wrap the selection in a span with an
@@ -74,7 +75,10 @@ const IMAGE_SIZES = [
 // A parent can insert text (merge tags) through the forwarded ref.
 // `align` is the editor's own alignment, set to match where the text will
 // show: the flyer's portrait templates centre theirs.
-const RichText = forwardRef(function RichText({ value, onChange, placeholder, links, images, keepFormatting, align }, handle) {
+// `fields` shows merge tags as fields: each {{tag}} is a shaded unit that a
+// click selects whole and typing replaces whole (see fields.js). The units
+// exist only in the editor; what it hands up is the plain {{tag}} text.
+const RichText = forwardRef(function RichText({ value, onChange, placeholder, links, images, keepFormatting, align, fields }, handle) {
   const ref = useRef(null);
   const savedRange = useRef(null);
   const fileRef = useRef(null);
@@ -95,14 +99,75 @@ const RichText = forwardRef(function RichText({ value, onChange, placeholder, li
   useEffect(() => {
     const el = ref.current;
     if (!el || (value || '') === lastEmitted.current) return;
-    if ((value || '') !== el.innerHTML) el.innerHTML = value || '';
+    if ((value || '') !== markup(el)) {
+      el.innerHTML = value || '';
+      if (fields) fieldify(el);
+    }
   }, [value]);
 
+  // A field the selection takes in is drawn picked, so a click on one shows
+  // that the next key replaces it.
+  useEffect(() => {
+    if (!fields) return undefined;
+    function mark() {
+      const el = ref.current;
+      if (!el) return;
+      const sel = window.getSelection();
+      const on = !!(sel && sel.rangeCount && !sel.isCollapsed && el.contains(sel.anchorNode));
+      el.querySelectorAll('.mt-field').forEach((f) => f.classList.toggle('is-picked', on && sel.containsNode(f, false)));
+    }
+    document.addEventListener('selectionchange', mark);
+    return () => document.removeEventListener('selectionchange', mark);
+  }, [fields]);
+
+  // The editor's markup with each field put back as its plain {{tag}}.
+  function markup(el) {
+    if (!fields || !el.querySelector('.mt-field')) return el.innerHTML;
+    const copy = el.cloneNode(true);
+    copy.querySelectorAll('.mt-field').forEach((f) => f.replaceWith(document.createTextNode(f.textContent)));
+    return copy.innerHTML;
+  }
+
   function emit() {
-    const raw = ref.current?.innerHTML || '';
+    const raw = ref.current ? markup(ref.current) : '';
     const html = keepFormatting ? cleanHtmlString(raw) : raw;
     lastEmitted.current = html;
     onChange(html);
+  }
+
+  function inputted() {
+    if (fields && ref.current) fieldify(ref.current);
+    emit();
+  }
+
+  // Click on a field: select all of it.
+  function mouseDown(e) {
+    const f = fields ? e.target.closest?.('.mt-field') : null;
+    if (!f || !ref.current?.contains(f)) return;
+    e.preventDefault();
+    ref.current.focus({ preventScroll: true });
+    selectField(f);
+  }
+
+  // Backspace or Delete beside a field selects it first, as a word processor
+  // does; the next press removes it.
+  function keyDown(e) {
+    if (!fields || (e.key !== 'Backspace' && e.key !== 'Delete') || e.metaKey || e.nativeEvent.isComposing) return;
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || !sel.isCollapsed) return;
+    const f = fieldBeside(sel.getRangeAt(0), e.key === 'Backspace' ? -1 : 1);
+    if (!f) return;
+    e.preventDefault();
+    selectField(f);
+  }
+
+  function selectField(f) {
+    const r = document.createRange();
+    r.selectNode(f);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+    saveSelection();
   }
 
   function saveSelection() {
@@ -474,7 +539,8 @@ const RichText = forwardRef(function RichText({ value, onChange, placeholder, li
       <div ref={ref} className={`rt-editor rt-content${align === 'center' ? ' rt-centered' : ''}`}
         contentEditable suppressContentEditableWarning
         data-placeholder={placeholder || ''}
-        onInput={emit} onKeyUp={saveSelection} onMouseUp={saveSelection}
+        onInput={inputted} onKeyUp={saveSelection} onMouseUp={saveSelection}
+        onMouseDown={fields ? mouseDown : undefined} onKeyDown={fields ? keyDown : undefined}
         onFocus={keepFormatting ? () => document.execCommand('defaultParagraphSeparator', false, 'p') : undefined}
         onBlur={() => { saveSelection(); emit(); }} onPaste={onPaste}
         onDragStart={() => { draggingInside.current = true; }}
@@ -496,6 +562,77 @@ export function plainToHtml(text) {
     .filter((p) => p.trim())
     .map((p) => `<p>${escapeText(p.trim()).replace(/\n/g, '<br>')}</p>`)
     .join('');
+}
+
+// Turn each {{tag}} in the editor's text into a field: a shaded span the
+// caret can't go inside. A caret in text that becomes a field moves to just
+// after it, so typing the closing brackets leaves the caret where it was.
+function fieldify(root) {
+  const sel = window.getSelection();
+  const at = sel && sel.rangeCount && sel.isCollapsed ? sel.getRangeAt(0) : null;
+  const caret = at && at.startContainer.nodeType === 3 && root.contains(at.startContainer)
+    ? { node: at.startContainer, offset: at.startOffset } : null;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.parentElement?.closest('.mt-field') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+  });
+  const texts = [];
+  while (walker.nextNode()) texts.push(walker.currentNode);
+  let moveTo = null;
+  for (const t of texts) {
+    const found = findFields(t.data);
+    if (!found.length) continue;
+    const frag = document.createDocumentFragment();
+    const pieces = [];
+    let from = 0;
+    const addText = (to) => {
+      const n = document.createTextNode(t.data.slice(from, to));
+      frag.append(n);
+      pieces.push({ node: n, from, to });
+    };
+    for (const f of found) {
+      addText(f.start);
+      const span = document.createElement('span');
+      span.className = 'mt-field';
+      span.contentEditable = 'false';
+      span.textContent = t.data.slice(f.start, f.end);
+      frag.append(span);
+      pieces.push({ field: true, from: f.start, to: f.end });
+      from = f.end;
+    }
+    // Always a text node after the last field, for the caret to sit in.
+    addText(t.data.length);
+    if (caret && caret.node === t) {
+      const o = caret.offset;
+      for (let i = 0; i < pieces.length; i++) {
+        const p = pieces[i];
+        if (p.node && o >= p.from && o <= p.to) { moveTo = { node: p.node, offset: o - p.from }; break; }
+        if (p.field && o > p.from && o < p.to) { moveTo = { node: pieces[i + 1].node, offset: 0 }; break; }
+      }
+    }
+    t.replaceWith(frag);
+  }
+  if (moveTo) {
+    const r = document.createRange();
+    r.setStart(moveTo.node, moveTo.offset);
+    r.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(r);
+  }
+}
+
+// The field right before (dir -1) or after (dir 1) a caret, if any.
+function fieldBeside(range, dir) {
+  const node = range.startContainer;
+  const off = range.startOffset;
+  let sib;
+  if (node.nodeType === 3) {
+    if (dir < 0 ? off > 0 : off < node.length) return null;
+    sib = dir < 0 ? node.previousSibling : node.nextSibling;
+  } else {
+    sib = dir < 0 ? node.childNodes[off - 1] : node.childNodes[off];
+  }
+  while (sib && sib.nodeType === 3 && sib.length === 0) sib = dir < 0 ? sib.previousSibling : sib.nextSibling;
+  return sib && sib.nodeType === 1 && sib.classList.contains('mt-field') ? sib : null;
 }
 
 // Small local helpers — the editor writes HTML by hand in two places, and

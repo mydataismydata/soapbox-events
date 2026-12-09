@@ -7,6 +7,7 @@ import React from 'react';
 import Icon from '../icons.jsx';
 import { Badge, Card, EmailStatusBadge } from '../ui.jsx';
 import { GROUPS, ME, ORG, PEOPLE } from './data.js';
+import { splitFields } from '../components/fields.js';
 
 const TABS = ['Dashboard', 'Events', 'Bulk emails', 'Surveys', 'Contacts', 'Groups'];
 const MENU = [
@@ -83,12 +84,19 @@ export function PageHead({ title, sub, actions, badge }) {
   );
 }
 
+// Text with its {{merge tags}} shaded as fields, as the real boxes show them.
+function Shaded({ text }) {
+  return splitFields(text).map((p, i) => (p.field
+    ? <mark key={i} className="ft-field">{p.text}</mark>
+    : <React.Fragment key={i}>{p.text}</React.Fragment>));
+}
+
 // A text box. `focus` draws it as the one being typed into, with a caret, and
 // like a real box it then shows the end of text too long to fit.
 export function Input({ t, value, placeholder, focus = false, mono = false, style }) {
   return (
     <div className={`input hs-input${focus ? ' is-focus' : ''}${mono ? ' hs-mono' : ''}`} data-t={t} style={style}>
-      {value ? <span className="hs-val"><bdi>{value}</bdi></span> : <span className="ph">{placeholder}</span>}
+      {value ? <span className="hs-val"><bdi><Shaded text={value} /></bdi></span> : <span className="ph">{placeholder}</span>}
       {focus ? <span className="hs-caret" /> : null}
     </div>
   );
@@ -100,7 +108,7 @@ export function Area({ t, value, placeholder, focus = false, rows = 4, mono = fa
     <div className={`input hs-input hs-area${focus ? ' is-focus' : ''}${mono ? ' hs-mono' : ''}`} data-t={t}
       style={{ minHeight: rows * 20 + 18 }}>
       {value
-        ? <span className="hs-val">{value}{focus ? <span className="hs-caret" /> : null}</span>
+        ? <span className="hs-val"><Shaded text={value} />{focus ? <span className="hs-caret" /> : null}</span>
         : <><span className="ph">{placeholder}</span>{focus ? <span className="hs-caret" /> : null}</>}
     </div>
   );

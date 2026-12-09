@@ -26,6 +26,8 @@
   --c-surface: #ffffff;         /* cards, tables, inputs, the top bar */
   --c-surface-2: #f6f8fb;       /* hover fills for rows and quiet buttons */
   --c-surface-3: #eaeff5;       /* chips, inset areas */
+  --c-field: #dbe2ec;           /* the grey behind a {{merge tag}} field */
+  --c-field-picked: #c3d4ee;    /* a selected field in rich text */
   --c-line: #e0e6ee;            /* hairlines: card borders, grid gaps */
   --c-line-strong: #cbd4e1;     /* input borders, dividers that must read */
   --c-ink: #172334;             /* primary text, headings and numbers */
@@ -157,6 +159,8 @@
   --c-surface: #151a21;
   --c-surface-2: #1b212a;
   --c-surface-3: #232b36;
+  --c-field: #303b4a;
+  --c-field-picked: #2c477a;
   --c-line: #2a3340;
   --c-line-strong: #3a4655;
   --c-ink: #eef2f7;
